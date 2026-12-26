@@ -1,54 +1,76 @@
-import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
 
 interface HeaderProps {
   name: string;
+  isDark: boolean;
+  onToggleTheme: () => void;
 }
 
 const NAV_ITEMS = [
   { label: 'Work', href: '#work' },
+  { label: 'Education', href: '#education' },
   { label: 'About', href: '#about' },
   { label: 'Experience', href: '#experience' },
   { label: 'Contact', href: '#contact' },
 ];
 
-export function Header({ name }: HeaderProps) {
+export function Header({ name, isDark, onToggleTheme }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [mobileMenuOpen]);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E6E6E1] bg-[#F7F7F5]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-8 px-6 md:px-10">
+    <header className="sticky top-0 z-40 border-b border-[#E7E5E4] bg-[#FAFAF9]/95 backdrop-blur-md transition-colors dark:border-[#27272A] dark:bg-[#0D0D0F]/95">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5 sm:px-8 lg:gap-8 lg:px-10">
         {/* Zone 1: Single-line wordmark */}
         <a
           href="#top"
-          className="font-display text-xl md:text-[23px] font-bold tracking-[-0.025em] text-[#0A0A0A] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4"
+          className="font-display text-xl font-bold tracking-[-0.025em] text-[#18181B] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 dark:text-[#F4F4F5] sm:text-[22px]"
         >
           {name}
         </a>
 
-        {/* Zone 2: Concise single-line navigation links */}
+        {/* Zone 2: Clean single-line navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-8 text-sm font-medium text-[#5C5C57]"
+          className="hidden items-center gap-7 text-sm font-medium text-[#52525B] dark:text-[#A1A1AA] md:flex"
         >
           {NAV_ITEMS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="relative py-1 whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-[#141413] after:absolute after:bottom-0 after:left-0 after:h-[1.5px] after:w-0 after:bg-[#141413] after:transition-all after:duration-200 hover:after:w-full focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="relative py-1 whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-[#18181B] after:absolute after:bottom-0 after:left-0 after:h-[1.5px] after:w-0 after:bg-accent after:transition-all after:duration-200 hover:after:w-full focus-visible:outline-2 focus-visible:outline-offset-4 dark:hover:text-white dark:after:bg-accent-light"
             >
               {item.label}
             </a>
           ))}
         </nav>
 
-        {/* Zone 3: Single primary action */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Theme toggle + primary action */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-pressed={isDark}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#E7E5E4] bg-white text-[#18181B] transition-colors hover:bg-[#F4F4F3] focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-[#27272A] dark:bg-[#161619] dark:text-[#F4F4F5] dark:hover:bg-[#232327] md:h-10 md:w-10"
+          >
+            {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+          </button>
+
           <a
             href="#contact"
-            className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#1E40AF] focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="hidden min-h-[40px] items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 md:inline-flex"
           >
-            Get in Touch
+            Contact
           </a>
 
           <button
@@ -56,37 +78,39 @@ export function Header({ name }: HeaderProps) {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E6E6E1] text-[#141413] transition-colors hover:bg-[#ECECE8] md:hidden"
+            aria-controls="mobile-nav-drawer"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#E7E5E4] bg-white text-[#18181B] transition-colors hover:bg-[#F4F4F3] focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-[#27272A] dark:bg-[#161619] dark:text-[#F4F4F5] dark:hover:bg-[#232327] md:hidden"
           >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </button>
         </div>
       </div>
 
       {mobileMenuOpen && (
         <nav
+          id="mobile-nav-drawer"
           aria-label="Mobile navigation"
-          className="border-t border-[#E6E6E1] bg-[#F7F7F5] px-6 py-4 md:hidden"
+          className="border-t border-[#E7E5E4] bg-white px-5 pb-5 pt-2 shadow-sm dark:border-[#27272A] dark:bg-[#161619] md:hidden"
         >
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col divide-y divide-[#F0EFEA] dark:divide-[#27272A]">
             {NAV_ITEMS.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center text-base font-medium text-[#141413] transition-colors hover:text-[#1D4ED8]"
+                className="flex min-h-[48px] items-center text-base font-medium text-[#18181B] transition-colors hover:text-accent dark:text-[#F4F4F5] dark:hover:text-accent-light"
               >
                 {item.label}
               </a>
             ))}
-            <a
-              href="#contact"
-              onClick={() => setMobileMenuOpen(false)}
-              className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1E40AF]"
-            >
-              Get in Touch
-            </a>
           </div>
+          <a
+            href="#contact"
+            onClick={() => setMobileMenuOpen(false)}
+            className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-lg bg-accent px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Contact Me
+          </a>
         </nav>
       )}
     </header>

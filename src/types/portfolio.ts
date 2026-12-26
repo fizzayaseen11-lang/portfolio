@@ -1,4 +1,4 @@
-export type ProjectCategory = 'eBay' | 'AI E-Commerce' | 'SEO' | 'Operations';
+export type ProjectCategory = 'eBay' | 'AI E-Commerce' | 'SEO';
 
 export interface ProjectOutcome {
   label: string;
@@ -15,8 +15,10 @@ export interface ProjectItem {
   client: string;
   role: string;
   duration: string;
+  problem: string;
+  tools: string;
+  result: string;
   summary: string;
-  challenge: string;
   solution: string;
   deliverables: string[];
   outcomes: ProjectOutcome[];
@@ -24,7 +26,8 @@ export interface ProjectItem {
   imageAlt: string;
   visualVariant?: 'blueprint' | 'cobalt-grid' | 'monograph';
   featuredWide?: boolean;
-  liveUrl?: string;
+  liveUrl: string;
+  liveLinkLabel: string;
 }
 
 export interface MetricItem {
@@ -77,7 +80,6 @@ export interface ProfileData {
   location: string;
   availability: string;
   heroHeadline: string;
-  heroLead: string;
   heroImageUrl: string;
   aboutHeading: string;
   aboutParagraphs: string[];

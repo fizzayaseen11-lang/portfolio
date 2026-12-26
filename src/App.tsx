@@ -19,12 +19,13 @@ import { ProjectVisual } from './components/ProjectVisual';
 import { ProjectModal } from './components/ProjectModal';
 import { EditPortfolioDrawer } from './components/EditPortfolioDrawer';
 
-const PROFILE_STORAGE_KEY = 'portfolio_profile_v7';
+const PROFILE_STORAGE_KEY = 'portfolio_profile_v8';
 const INQUIRIES_STORAGE_KEY = 'portfolio_inquiries_v2';
+const THEME_STORAGE_KEY = 'portfolio_theme_v1';
 
 type FilterValue = 'All' | ProjectCategory;
 
-const FILTER_OPTIONS: FilterValue[] = ['All', 'eBay', 'AI E-Commerce', 'SEO', 'Operations'];
+const FILTER_OPTIONS: FilterValue[] = ['All', 'eBay', 'AI E-Commerce', 'SEO'];
 
 const MARQUEE_PHRASES = [
   'eBay Virtual Assistance',
@@ -60,14 +61,52 @@ function loadSavedInquiries(): ContactSubmission[] {
   }
 }
 
+function loadInitialTheme(): boolean {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === 'dark') return true;
+    if (stored === 'light') return false;
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+  } catch {
+    return false;
+  }
+}
+
+async function copyTextSafely(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    // Fall through to execCommand fallback
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = value;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const [profile, setProfile] = useState<ProfileData>(() => loadSavedProfile());
+  const [isDark, setIsDark] = useState<boolean>(() => loadInitialTheme());
   const [activeFilter, setActiveFilter] = useState<FilterValue>('All');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [heroImageError, setHeroImageError] = useState(false);
-  const [emailCopied, setEmailCopied] = useState(false);
-  const [phoneCopied, setPhoneCopied] = useState(false);
+  const [emailStatus, setEmailStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [phoneStatus, setPhoneStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   // Contact form state
   const [contactName, setContactName] = useState('');
@@ -79,10 +118,24 @@ export default function App() {
   const [inquiries, setInquiries] = useState<ContactSubmission[]>(() => loadSavedInquiries());
 
   useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isDark]);
+
+  useEffect(() => {
     try {
       window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
     } catch {
-      // Ignore storage quota errors cleanly
+      // Ignore storage quota errors
     }
   }, [profile]);
 
@@ -114,23 +167,15 @@ export default function App() {
   };
 
   const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(profile.email);
-      setEmailCopied(true);
-      window.setTimeout(() => setEmailCopied(false), 2000);
-    } catch {
-      setEmailCopied(false);
-    }
+    const ok = await copyTextSafely(profile.email);
+    setEmailStatus(ok ? 'copied' : 'failed');
+    window.setTimeout(() => setEmailStatus('idle'), 2400);
   };
 
   const handleCopyPhone = async () => {
-    try {
-      await navigator.clipboard.writeText(profile.phone);
-      setPhoneCopied(true);
-      window.setTimeout(() => setPhoneCopied(false), 2000);
-    } catch {
-      setPhoneCopied(false);
-    }
+    const ok = await copyTextSafely(profile.phone);
+    setPhoneStatus(ok ? 'copied' : 'failed');
+    window.setTimeout(() => setPhoneStatus('idle'), 2400);
   };
 
   const handleResetProfile = () => {
@@ -150,7 +195,7 @@ export default function App() {
     const trimmedMessage = contactMessage.trim();
 
     if (!trimmedName || !trimmedEmail || !trimmedMessage) {
-      setFormError('Please fill in your name, email, and a short note about the project.');
+      setFormError('Please fill in your name, email, and a short message.');
       return;
     }
 
@@ -187,85 +232,99 @@ export default function App() {
     setContactMessage('');
   };
 
+  const mailtoDraftHref = lastSubmitted
+    ? `mailto:${profile.email}?subject=${encodeURIComponent(
+        `Portfolio inquiry: ${lastSubmitted.topic}`
+      )}&body=${encodeURIComponent(
+        `Hi ${profile.name},\n\n${lastSubmitted.message}\n\nBest,\n${lastSubmitted.name} (${lastSubmitted.email})`
+      )}`
+    : `mailto:${profile.email}`;
+
   const currentYear = new Date().getFullYear();
 
   return (
-    <div id="top" className="min-h-screen bg-[#F7F7F5] text-[#141413]">
-      <Header name={profile.name} />
+    <div
+      id="top"
+      className="min-h-screen bg-[#FAFAF9] text-[#18181B] transition-colors dark:bg-[#0D0D0F] dark:text-[#F4F4F5]"
+    >
+      {/* Skip link for keyboard & screen-reader navigation */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
 
-      <main>
-        {/* Hero Split */}
-        <section className="mx-auto max-w-6xl px-6 pb-14 pt-12 md:px-10 md:pb-20 md:pt-16">
+      <Header
+        name={profile.name}
+        isDark={isDark}
+        onToggleTheme={() => setIsDark((prev) => !prev)}
+      />
+
+      <main id="main-content">
+        {/* Hero Section: one concise line + Contact button + portrait */}
+        <section
+          aria-labelledby="hero-heading"
+          className="mx-auto max-w-6xl px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-14 lg:px-10 lg:pb-20 lg:pt-16"
+        >
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
-            {/* Left column */}
             <div className="flex flex-col justify-center lg:col-span-7">
-              <p className="font-display text-[clamp(1.75rem,2.8vw,2.25rem)] font-bold leading-tight tracking-[-0.025em] text-[#0A0A0A]">
-                {profile.name}
+              <p className="text-sm font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                {profile.location}
+                {profile.companyName && profile.companyUrl ? (
+                  <>
+                    <span aria-hidden="true" className="mx-2 text-[#D6D3D1] dark:text-[#3F3F46]">
+                      ·
+                    </span>
+                    <a
+                      href={profile.companyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-0.5 font-medium text-accent underline decoration-transparent underline-offset-4 transition-colors hover:text-accent-hover hover:decoration-accent dark:text-accent-light dark:hover:decoration-accent-light"
+                    >
+                      <span>{profile.companyName}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </>
+                ) : null}
               </p>
 
-              <p className="mt-1.5 text-sm font-medium text-[#52524D]">
-                {profile.role} <span aria-hidden="true" className="mx-1.5 text-[#C2C2BC]">·</span> {profile.location}
-              </p>
-
-              <h1 className="mt-6 max-w-xl font-display text-[clamp(2.65rem,5vw,4.45rem)] font-bold leading-[1.03] tracking-[-0.035em] text-[#141413]">
+              <h1
+                id="hero-heading"
+                className="mt-5 max-w-2xl font-display text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.12] tracking-[-0.03em] text-[#18181B] dark:text-[#F4F4F5]"
+              >
                 {profile.heroHeadline}
               </h1>
 
-              <p className="mt-6 max-w-lg text-base leading-[1.68] text-[#454540] md:text-[17px]">
-                {profile.heroLead}
-              </p>
-
-              <div className="mt-9 flex flex-wrap items-center gap-3.5">
-                <a
-                  href="#work"
-                  className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-[#141413] px-6 py-3 text-sm font-medium text-white whitespace-nowrap transition-all duration-150 hover:bg-[#2C2C2A] focus-visible:outline-2 focus-visible:outline-offset-2"
-                >
-                  <span>Explore My Work</span>
-                  <ArrowRight className="h-4 w-4" />
-                </a>
-
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
                 <a
                   href="#contact"
-                  className="inline-flex min-h-[46px] items-center gap-2 rounded-lg border border-[#D4D4CE] bg-white px-5 py-3 text-sm font-medium text-[#141413] whitespace-nowrap transition-colors duration-150 hover:border-[#A8A8A1] hover:bg-[#F1F1ED] focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 text-sm font-medium text-white whitespace-nowrap transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[46px]"
                 >
                   <span>Contact Me</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </a>
-              </div>
 
-              <div className="mt-10 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-[#E6E6E1] pt-6 text-sm text-[#5C5C57]">
-                {profile.companyName && profile.companyUrl ? (
-                  <>
-                    <span>
-                      Currently at{' '}
-                      <a
-                        href={profile.companyUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-0.5 font-medium text-[#141413] underline decoration-[#C9C9C2] underline-offset-4 transition-colors hover:text-[#1D4ED8] hover:decoration-[#1D4ED8]"
-                      >
-                        <span>{profile.companyName}</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </a>
-                    </span>
-                    <span aria-hidden="true" className="text-[#C2C2BC]">·</span>
-                  </>
-                ) : null}
-                <span>{profile.availability}</span>
-                <span aria-hidden="true" className="text-[#C2C2BC]">·</span>
+                <a
+                  href="#work"
+                  className="inline-flex min-h-[44px] items-center justify-center text-sm font-medium text-[#18181B] underline decoration-[#D6D3D1] underline-offset-4 transition-colors hover:text-accent hover:decoration-accent dark:text-[#E4E4E7] dark:decoration-[#3F3F46] dark:hover:text-accent-light dark:hover:decoration-accent-light sm:justify-start"
+                >
+                  View work &amp; training
+                </a>
+
                 <button
                   type="button"
                   onClick={() => setEditorOpen(true)}
-                  className="inline-flex items-center gap-1.5 text-[#5C5C57] underline decoration-transparent underline-offset-4 transition-colors hover:text-[#141413] hover:decoration-[#C9C9C2]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-sm text-[#52525B] transition-colors hover:text-accent dark:text-[#A1A1AA] dark:hover:text-accent-light sm:justify-start"
                 >
-                  <PenLine className="h-3.5 w-3.5" />
+                  <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Edit portfolio</span>
                 </button>
               </div>
             </div>
 
-            {/* Right column visual anchor */}
             <div className="lg:col-span-5">
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[#E6E6E1] bg-[#ECECE8] shadow-[0_18px_48px_-24px_rgba(20,20,19,0.22)] lg:h-[500px] lg:aspect-auto">
+              <div className="relative mx-auto aspect-[4/5] w-full max-w-[340px] overflow-hidden rounded-2xl border border-[#E7E5E4] bg-white shadow-[0_16px_40px_-24px_rgba(24,24,27,0.2)] dark:border-[#27272A] dark:bg-[#161619] sm:max-w-[380px] lg:h-[460px] lg:max-w-none lg:aspect-auto">
                 {!heroImageError && profile.heroImageUrl ? (
                   <img
                     src={profile.heroImageUrl}
@@ -275,8 +334,8 @@ export default function App() {
                     className="h-full w-full object-cover object-top"
                   />
                 ) : (
-                  <div className="flex h-full w-full flex-col justify-between bg-[#141413] p-8 text-[#F7F7F5]">
-                    <p className="font-mono text-xs text-[#A3A39E]">{profile.location}</p>
+                  <div className="flex h-full w-full flex-col justify-between bg-[#18181B] p-8 text-[#FAFAF9]">
+                    <p className="font-mono text-xs text-[#A1A1AA]">{profile.location}</p>
                     <p className="font-display text-3xl font-semibold tracking-tight">
                       {profile.name}
                     </p>
@@ -286,24 +345,26 @@ export default function App() {
             </div>
           </div>
 
-          {/* Full-width metrics row below split */}
-          <div className="mt-12 grid grid-cols-2 gap-x-8 gap-y-6 border-y border-[#E6E6E1] py-7 lg:mt-16 lg:grid-cols-4">
+          {/* Metrics strip */}
+          <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-[#E7E5E4] py-7 dark:border-[#27272A] sm:mt-14 sm:py-8 lg:mt-16 lg:grid-cols-4 lg:gap-x-8">
             {profile.metrics.map((metric) => (
               <div key={metric.id}>
-                <p className="font-mono text-2xl font-medium tracking-tight text-[#141413] tabular-nums md:text-[28px]">
+                <p className="font-mono text-xl font-medium tracking-tight text-[#18181B] tabular-nums dark:text-[#F4F4F5] sm:text-2xl lg:text-[26px]">
                   {metric.value}
                 </p>
-                <p className="mt-1 text-sm font-medium text-[#141413]">{metric.label}</p>
-                <p className="mt-0.5 text-xs text-[#5C5C57]">
+                <p className="mt-1 text-sm font-medium text-[#18181B] dark:text-[#E4E4E7]">
+                  {metric.label}
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#52525B] dark:text-[#A1A1AA]">
                   {metric.id === 'm1' && profile.companyUrl ? (
                     <a
                       href={profile.companyUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 underline decoration-[#C9C9C2] underline-offset-2 transition-colors hover:text-[#1D4ED8] hover:decoration-[#1D4ED8]"
+                      className="inline-flex items-center gap-0.5 font-medium text-accent underline decoration-transparent underline-offset-2 transition-colors hover:text-accent-hover hover:decoration-accent dark:text-accent-light dark:hover:decoration-accent-light"
                     >
                       <span>{metric.detail}</span>
-                      <ArrowUpRight className="h-3 w-3" />
+                      <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                     </a>
                   ) : (
                     metric.detail
@@ -314,172 +375,229 @@ export default function App() {
           </div>
         </section>
 
-        {/* Subtle Marquee Divider */}
+        {/* Subtle Marquee Ribbon */}
         <div
           aria-hidden="true"
-          className="overflow-hidden border-b border-[#E6E6E1] bg-white py-3.5 text-xs tracking-wide text-[#5C5C57]"
+          className="overflow-hidden border-b border-[#E7E5E4] bg-white py-3.5 text-xs tracking-wide text-[#52525B] dark:border-[#27272A] dark:bg-[#161619] dark:text-[#A1A1AA]"
         >
           <div className="marquee-track">
             {[...MARQUEE_PHRASES, ...MARQUEE_PHRASES, ...MARQUEE_PHRASES, ...MARQUEE_PHRASES].map(
               (phrase, index) => (
-                <span key={`${phrase}-${index}`} className="inline-flex items-center whitespace-nowrap">
-                  <span className="px-6 font-medium">{phrase}</span>
-                  <span className="text-[#C2C2BC]">·</span>
+                <span
+                  key={`${phrase}-${index}`}
+                  className="inline-flex items-center whitespace-nowrap"
+                >
+                  <span className="px-5 font-medium sm:px-6">{phrase}</span>
+                  <span className="text-[#D6D3D1] dark:text-[#3F3F46]">·</span>
                 </span>
               )
             )}
           </div>
         </div>
 
-        {/* Selected Work Bento Grid */}
-        <section id="work" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-20 md:px-10 md:py-24">
+        {/* Work & Training Cards: Problem, My Role, Tools, Result, Live Link */}
+        <section
+          id="work"
+          aria-labelledby="work-heading"
+          className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+        >
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div className="max-w-xl">
-              <h2 className="font-display text-3xl font-bold tracking-tight text-[#141413] md:text-4xl">
-                Selected work
+              <h2
+                id="work-heading"
+                className="font-display text-2xl font-bold tracking-tight text-[#18181B] dark:text-[#F4F4F5] sm:text-3xl lg:text-4xl"
+              >
+                Work &amp; training
               </h2>
-              <p className="mt-2.5 text-[15px] leading-relaxed text-[#5C5C57]">
-                Workflows and focus areas spanning eBay store management, AI-powered e-commerce, SEO, and daily catalog operations. Select any tile to read the full breakdown.
+              <p className="mt-2.5 text-[15px] leading-relaxed text-[#52525B] dark:text-[#A1A1AA]">
+                Real roles and government-backed programs—each structured with the problem, my role, tools, result, and a verified link.
               </p>
             </div>
 
-            {/* Interactive filter controls */}
-            <div
-              role="tablist"
-              aria-label="Filter projects by discipline"
-              className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[#ECECE8] p-1 self-start md:self-auto"
-            >
-              {FILTER_OPTIONS.map((option) => {
-                const isActive = activeFilter === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveFilter(option)}
-                    className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 ${
-                      isActive
-                        ? 'bg-white text-[#141413] shadow-sm'
-                        : 'text-[#5C5C57] hover:text-[#141413]'
-                    }`}
-                  >
-                    {option}
-                  </button>
-                );
-              })}
+            <div className="-mx-5 overflow-x-auto px-5 no-scrollbar sm:mx-0 sm:px-0">
+              <div
+                role="tablist"
+                aria-label="Filter cards by focus area"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#F0EFEA] p-1 dark:bg-[#1E1E22]"
+              >
+                {FILTER_OPTIONS.map((option) => {
+                  const isActive = activeFilter === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveFilter(option)}
+                      className={`min-h-[38px] rounded-md px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 ${
+                        isActive
+                          ? 'bg-accent text-white shadow-sm'
+                          : 'text-[#52525B] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-white'
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
           {filteredProjects.length === 0 ? (
-            <div className="mt-12 rounded-2xl border border-[#E6E6E1] bg-white px-6 py-16 text-center">
-              <p className="font-display text-lg font-semibold text-[#141413]">
-                No projects in this category yet
+            <div className="mt-10 rounded-2xl border border-[#E7E5E4] bg-white px-6 py-16 text-center dark:border-[#27272A] dark:bg-[#161619] sm:mt-12">
+              <p className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F4F4F5]">
+                No entries in this category yet
               </p>
-              <p className="mt-1.5 text-sm text-[#5C5C57]">
-                Switch back to all work or add a new case study in the editor.
+              <p className="mt-1.5 text-sm text-[#52525B] dark:text-[#A1A1AA]">
+                Switch back to all work or add a new card in the editor.
               </p>
-              <div className="mt-6 flex items-center justify-center gap-3">
+              <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <button
                   type="button"
                   onClick={() => setActiveFilter('All')}
-                  className="rounded-lg bg-[#141413] px-4 py-2 text-sm font-medium text-white hover:bg-[#2C2C2A]"
+                  className="min-h-[44px] w-full rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover sm:w-auto"
                 >
-                  Show all projects
+                  Show all entries
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditorOpen(true)}
-                  className="rounded-lg border border-[#D8D8D2] bg-white px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#ECECE8]"
+                  className="min-h-[44px] w-full rounded-lg border border-[#D6D3D1] bg-white px-5 py-2.5 text-sm font-medium text-[#18181B] hover:bg-[#F4F4F3] dark:border-[#3F3F46] dark:bg-[#1E1E22] dark:text-[#F4F4F5] dark:hover:bg-[#27272A] sm:w-auto"
                 >
                   Edit Portfolio
                 </button>
               </div>
             </div>
           ) : (
-            <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredProjects.map((project) => {
-                const spanWide = activeFilter === 'All' && project.featuredWide;
-                return (
-                  <article
-                    key={project.id}
-                    className={`group flex flex-col rounded-2xl border border-[#E6E6E1] bg-white p-4 transition-all duration-200 hover:border-[#C2C2BC] hover:shadow-[0_14px_34px_-18px_rgba(20,20,19,0.16)] ${
-                      spanWide ? 'md:col-span-2 lg:col-span-2' : 'lg:col-span-1'
-                    }`}
+            <div className="mt-10 grid grid-cols-1 gap-6 sm:mt-12 lg:grid-cols-3 lg:gap-7">
+              {filteredProjects.map((project) => (
+                <article
+                  key={project.id}
+                  className="group flex flex-col rounded-2xl border border-[#E7E5E4] bg-white p-5 transition-all duration-200 hover:border-[#D6D3D1] hover:shadow-[0_12px_32px_-20px_rgba(24,24,27,0.18)] dark:border-[#27272A] dark:bg-[#161619] dark:hover:border-[#3F3F46]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProjectId(project.id)}
+                    aria-label={`View full details for ${project.title}`}
+                    className="w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProjectId(project.id)}
-                      className="flex h-full w-full flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-4"
-                    >
-                      <ProjectVisual
-                        project={project}
-                        aspectClass={spanWide ? 'aspect-[16/9]' : 'aspect-[4/3]'}
-                        className="w-full"
-                      />
+                    <ProjectVisual project={project} aspectClass="aspect-[16/10]" className="w-full" />
+                  </button>
 
-                      <div className="mt-5 flex flex-1 flex-col justify-between px-1 pb-1">
-                        <div>
-                          <div className="flex items-center gap-2 text-xs text-[#5C5C57]">
-                            <span>{project.category}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono tabular-nums">{project.year}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="truncate">{project.client}</span>
-                          </div>
+                  <div className="mt-5 flex flex-1 flex-col">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#52525B] dark:text-[#A1A1AA]">
+                      <span>{project.category}</span>
+                      <span aria-hidden="true" className="text-[#D6D3D1] dark:text-[#3F3F46]">
+                        ·
+                      </span>
+                      <span className="font-mono tabular-nums">{project.year}</span>
+                    </div>
 
-                          <div className="mt-2 flex items-start justify-between gap-4">
-                            <h3 className="font-display text-xl font-semibold tracking-tight text-[#141413] transition-colors group-hover:text-[#1D4ED8]">
-                              {project.title}
-                            </h3>
-                            <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-[#8A8A84] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#1D4ED8]" />
-                          </div>
+                    <h3 className="mt-2 font-display text-xl font-semibold tracking-tight text-[#18181B] dark:text-[#F4F4F5]">
+                      {project.title}
+                    </h3>
 
-                          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#5C5C57]">
-                            {project.subtitle}
-                          </p>
-                        </div>
+                    <dl className="mt-4 flex-1 space-y-3 border-t border-[#E7E5E4] pt-4 text-sm dark:border-[#27272A]">
+                      <div>
+                        <dt className="font-mono text-xs font-medium text-accent dark:text-accent-light">
+                          Problem
+                        </dt>
+                        <dd className="mt-0.5 leading-relaxed text-[#52525B] dark:text-[#D4D4D8]">
+                          {project.problem}
+                        </dd>
                       </div>
-                    </button>
-                  </article>
-                );
-              })}
+                      <div>
+                        <dt className="font-mono text-xs font-medium text-accent dark:text-accent-light">
+                          My role
+                        </dt>
+                        <dd className="mt-0.5 leading-relaxed text-[#18181B] dark:text-[#F4F4F5]">
+                          {project.role}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-mono text-xs font-medium text-accent dark:text-accent-light">
+                          Tools
+                        </dt>
+                        <dd className="mt-0.5 leading-relaxed text-[#52525B] dark:text-[#D4D4D8]">
+                          {project.tools}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-mono text-xs font-medium text-accent dark:text-accent-light">
+                          Result
+                        </dt>
+                        <dd className="mt-0.5 leading-relaxed text-[#18181B] dark:text-[#F4F4F5]">
+                          {project.result}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E5E4] pt-4 dark:border-[#27272A]">
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-accent transition-colors hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-accent-light"
+                      >
+                        <span>{project.liveLinkLabel}</span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProjectId(project.id)}
+                        className="inline-flex min-h-[40px] items-center text-xs font-medium text-[#52525B] underline decoration-[#D6D3D1] underline-offset-4 transition-colors hover:text-[#18181B] focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-[#A1A1AA] dark:decoration-[#3F3F46] dark:hover:text-white"
+                      >
+                        Full details
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
           )}
         </section>
 
-        {/* Education & Certifications band */}
-        <section className="bg-[#141413] text-[#F7F7F5]">
-          <div className="mx-auto max-w-6xl px-6 py-20 md:px-10 md:py-24">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h2 className="font-display text-3xl font-bold tracking-tight text-white md:text-4xl">
-                  Education &amp; certifications
-                </h2>
-                <p className="mt-2 text-[15px] text-[#A3A39E]">
-                  Academic foundation and government-backed e-commerce &amp; SEO training
-                </p>
-              </div>
+        {/* Education & Certifications Section */}
+        <section
+          id="education"
+          aria-labelledby="education-heading"
+          className="scroll-mt-20 border-y border-[#E7E5E4] bg-white dark:border-[#27272A] dark:bg-[#161619]"
+        >
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
+            <div className="max-w-xl">
+              <h2
+                id="education-heading"
+                className="font-display text-2xl font-bold tracking-tight text-[#18181B] dark:text-[#F4F4F5] sm:text-3xl lg:text-4xl"
+              >
+                Education &amp; certifications
+              </h2>
+              <p className="mt-2.5 text-[15px] text-[#52525B] dark:text-[#A1A1AA]">
+                Academic foundation and government-backed e-commerce &amp; SEO training.
+              </p>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
-              {profile.education.map((edu) => (
+            <div className="mt-10 grid grid-cols-1 gap-6 sm:mt-12 md:grid-cols-3 lg:gap-8">
+              {profile.education.map((edu, index) => (
                 <div
                   key={edu.id}
-                  className="flex flex-col border-t border-[#2E2E2B] pt-6"
+                  className="flex flex-col border-t border-[#E7E5E4] pt-6 dark:border-[#27272A]"
                 >
-                  <div className="flex items-center gap-2 text-xs text-[#A3A39E]">
-                    <span className="font-mono tabular-nums">{edu.period}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{edu.status}</span>
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#52525B] dark:text-[#A1A1AA]">
+                    <span className="font-mono font-medium text-accent tabular-nums dark:text-accent-light">
+                      0{index + 1}.
+                    </span>
+                    <span className="font-mono tabular-nums">
+                      {edu.period} <span aria-hidden="true">·</span> {edu.status}
+                    </span>
                   </div>
-                  <h3 className="mt-3 font-display text-xl font-semibold tracking-tight text-white">
+                  <h3 className="mt-4 font-display text-lg font-semibold tracking-tight text-[#18181B] dark:text-[#F4F4F5] sm:text-xl">
                     {edu.program}
                   </h3>
-                  <p className="mt-1.5 text-sm font-medium text-[#60A5FA]">
+                  <p className="mt-1.5 text-sm font-medium text-accent dark:text-accent-light">
                     {edu.institution}
                   </p>
-                  <p className="mt-3 text-sm leading-relaxed text-[#C9C9C4]">
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#52525B] dark:text-[#D4D4D8]">
                     {edu.detail}
                   </p>
                 </div>
@@ -488,29 +606,38 @@ export default function App() {
           </div>
         </section>
 
-        {/* About & Capabilities */}
-        <section id="about" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-20 md:px-10 md:py-24">
-          <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-16">
+        {/* About & Capabilities Section */}
+        <section
+          id="about"
+          aria-labelledby="about-heading"
+          className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+        >
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
             <div className="lg:col-span-5">
-              <h2 className="font-display text-3xl font-bold tracking-tight text-[#141413] md:text-4xl">
+              <h2
+                id="about-heading"
+                className="font-display text-2xl font-bold tracking-tight text-[#18181B] dark:text-[#F4F4F5] sm:text-3xl lg:text-4xl"
+              >
                 {profile.aboutHeading}
               </h2>
 
-              <div className="mt-6 space-y-4 text-[15px] leading-[1.7] text-[#454540]">
+              <div className="mt-5 space-y-4 text-[15px] leading-[1.7] text-[#52525B] dark:text-[#D4D4D8] sm:mt-6">
                 {profile.aboutParagraphs.map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>
                 ))}
               </div>
 
-              <div className="mt-10 space-y-5 border-t border-[#E6E6E1] pt-8">
+              <div className="mt-8 space-y-5 border-t border-[#E7E5E4] pt-7 dark:border-[#27272A] sm:mt-10 sm:pt-8">
                 {profile.principles.map((principle) => (
                   <div key={principle.number} className="flex gap-4">
-                    <span className="font-mono text-xs font-medium text-[#1D4ED8] tabular-nums pt-0.5 shrink-0">
+                    <span className="shrink-0 pt-0.5 font-mono text-xs font-medium text-accent tabular-nums dark:text-accent-light">
                       {principle.number}.
                     </span>
                     <div>
-                      <h3 className="text-sm font-semibold text-[#141413]">{principle.title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-[#5C5C57]">
+                      <h3 className="text-sm font-semibold text-[#18181B] dark:text-[#F4F4F5]">
+                        {principle.title}
+                      </h3>
+                      <p className="mt-1 text-sm leading-relaxed text-[#52525B] dark:text-[#A1A1AA]">
                         {principle.description}
                       </p>
                     </div>
@@ -520,26 +647,28 @@ export default function App() {
             </div>
 
             <div className="lg:col-span-7">
-              <h3 className="font-display text-xl font-semibold tracking-tight text-[#141413]">
-                Capabilities
+              <h3 className="font-display text-xl font-semibold tracking-tight text-[#18181B] dark:text-[#F4F4F5]">
+                Core skills
               </h3>
-              <div className="mt-6 divide-y divide-[#E6E6E1] border-y border-[#E6E6E1]">
+              <div className="mt-5 divide-y divide-[#E7E5E4] border-y border-[#E7E5E4] dark:divide-[#27272A] dark:border-[#27272A] sm:mt-6">
                 {profile.capabilities.map((cap) => (
                   <div
                     key={cap.number}
-                    className="grid grid-cols-1 gap-3 py-6 sm:grid-cols-12 sm:gap-6"
+                    className="grid grid-cols-1 gap-2.5 py-5 sm:grid-cols-12 sm:gap-6 sm:py-6"
                   >
                     <div className="sm:col-span-5">
-                      <p className="font-display text-base font-semibold text-[#141413]">
-                        <span className="mr-2 font-mono text-xs font-normal text-[#8A8A84] tabular-nums">
+                      <p className="font-display text-base font-semibold text-[#18181B] dark:text-[#F4F4F5]">
+                        <span className="mr-2 font-mono text-xs font-normal text-accent tabular-nums dark:text-accent-light">
                           {cap.number}.
                         </span>
                         {cap.title}
                       </p>
                     </div>
                     <div className="sm:col-span-7">
-                      <p className="text-sm leading-relaxed text-[#454540]">{cap.description}</p>
-                      <p className="mt-2 text-xs text-[#5C5C57]">{cap.tools}</p>
+                      <p className="text-sm leading-relaxed text-[#52525B] dark:text-[#D4D4D8]">
+                        {cap.description}
+                      </p>
+                      <p className="mt-2 text-xs text-[#71717A] dark:text-[#A1A1AA]">{cap.tools}</p>
                     </div>
                   </div>
                 ))}
@@ -548,61 +677,68 @@ export default function App() {
           </div>
         </section>
 
-        {/* Experience Ledger */}
+        {/* Experience Section */}
         <section
           id="experience"
-          className="border-t border-[#E6E6E1] bg-white scroll-mt-20"
+          aria-labelledby="experience-heading"
+          className="scroll-mt-20 border-t border-[#E7E5E4] bg-white dark:border-[#27272A] dark:bg-[#161619]"
         >
-          <div className="mx-auto max-w-6xl px-6 py-20 md:px-10 md:py-24">
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h2 className="font-display text-3xl font-bold tracking-tight text-[#141413] md:text-4xl">
+              <div className="max-w-xl">
+                <h2
+                  id="experience-heading"
+                  className="font-display text-2xl font-bold tracking-tight text-[#18181B] dark:text-[#F4F4F5] sm:text-3xl lg:text-4xl"
+                >
                   Experience
                 </h2>
-                <p className="mt-2 text-[15px] text-[#5C5C57]">
+                <p className="mt-2.5 text-[15px] text-[#52525B] dark:text-[#A1A1AA]">
                   Current role at Visnetic Solutions and specialized training in AI e-commerce and SEO.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditorOpen(true)}
-                className="self-start text-sm font-medium text-[#1D4ED8] transition-colors hover:text-[#1E40AF] sm:self-auto"
+                className="min-h-[40px] self-start text-sm font-medium text-accent transition-colors hover:text-accent-hover dark:text-accent-light sm:self-auto"
               >
                 Update timeline
               </button>
             </div>
 
-            <div className="mt-10 divide-y divide-[#E6E6E1] border-y border-[#E6E6E1]">
+            <div className="mt-10 divide-y divide-[#E7E5E4] border-y border-[#E7E5E4] dark:divide-[#27272A] dark:border-[#27272A] sm:mt-12">
               {profile.experience.map((item) => (
                 <div
                   key={item.id}
-                  className="grid grid-cols-1 gap-3 py-7 md:grid-cols-12 md:gap-8"
+                  className="grid grid-cols-1 gap-2 py-6 md:grid-cols-12 md:gap-8 md:py-7"
                 >
-                  <p className="font-mono text-xs text-[#5C5C57] tabular-nums md:col-span-3 md:pt-1">
+                  <p className="font-mono text-xs text-[#52525B] tabular-nums dark:text-[#A1A1AA] md:col-span-3 md:pt-1">
                     {item.period}
                   </p>
                   <div className="md:col-span-4">
-                    <h3 className="font-display text-base font-semibold text-[#141413]">
+                    <h3 className="font-display text-base font-semibold text-[#18181B] dark:text-[#F4F4F5]">
                       {item.role}
                     </h3>
-                    <p className="mt-0.5 text-sm text-[#5C5C57]">
+                    <p className="mt-0.5 text-sm text-[#52525B] dark:text-[#A1A1AA]">
                       {item.companyUrl ? (
                         <a
                           href={item.companyUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-[#1D4ED8] transition-colors hover:text-[#1E40AF] hover:underline underline-offset-4"
+                          className="inline-flex items-center gap-0.5 font-medium text-accent underline decoration-transparent underline-offset-4 transition-colors hover:text-accent-hover hover:decoration-accent dark:text-accent-light dark:hover:decoration-accent-light"
                         >
                           <span>{item.company}</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </a>
                       ) : (
                         item.company
                       )}{' '}
-                      <span aria-hidden="true">·</span> {item.location}
+                      <span aria-hidden="true" className="text-[#D6D3D1] dark:text-[#3F3F46]">
+                        ·
+                      </span>{' '}
+                      {item.location}
                     </p>
                   </div>
-                  <p className="text-sm leading-relaxed text-[#454540] md:col-span-5">
+                  <p className="mt-1 text-sm leading-relaxed text-[#52525B] dark:text-[#D4D4D8] md:col-span-5 md:mt-0">
                     {item.summary}
                   </p>
                 </div>
@@ -612,41 +748,53 @@ export default function App() {
         </section>
 
         {/* Contact Section */}
-        <section id="contact" className="border-t border-[#E6E6E1] bg-[#F7F7F5] scroll-mt-20">
-          <div className="mx-auto max-w-6xl px-6 py-20 md:px-10 md:py-24">
-            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+        <section
+          id="contact"
+          aria-labelledby="contact-heading"
+          className="scroll-mt-20 border-t border-[#E7E5E4] bg-[#FAFAF9] dark:border-[#27272A] dark:bg-[#0D0D0F]"
+        >
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
               <div className="lg:col-span-5">
-                <h2 className="font-display text-3xl font-bold tracking-tight text-[#141413] md:text-4xl">
+                <h2
+                  id="contact-heading"
+                  className="font-display text-2xl font-bold tracking-tight text-[#18181B] dark:text-[#F4F4F5] sm:text-3xl lg:text-4xl"
+                >
                   Let’s work together.
                 </h2>
-                <p className="mt-4 text-[15px] leading-relaxed text-[#454540]">
+                <p className="mt-3 text-[15px] leading-relaxed text-[#52525B] dark:text-[#D4D4D8] sm:mt-4">
                   Looking for reliable eBay virtual assistance, AI-powered e-commerce support, or SEO optimization? Send a brief note and I’ll respond promptly.
                 </p>
 
-                <div className="mt-8 space-y-6 border-t border-[#E6E6E1] pt-6">
+                <div className="mt-8 space-y-6 border-t border-[#E7E5E4] pt-6 dark:border-[#27272A]">
                   <div>
-                    <p className="text-xs font-medium text-[#5C5C57]">Direct email</p>
+                    <p className="text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                      Direct email
+                    </p>
                     <div className="mt-2 flex flex-wrap items-center gap-3">
                       <a
                         href={`mailto:${profile.email}`}
-                        className="inline-flex items-center gap-2 font-display text-lg font-semibold text-[#141413] transition-colors hover:text-[#1D4ED8]"
+                        className="inline-flex min-h-[40px] items-center gap-2 font-display text-base font-semibold text-[#18181B] transition-colors hover:text-accent dark:text-[#F4F4F5] dark:hover:text-accent-light sm:text-lg"
                       >
-                        <Mail className="h-4 w-4 text-[#5C5C57]" />
-                        <span>{profile.email}</span>
+                        <Mail className="h-4 w-4 shrink-0 text-[#71717A] dark:text-[#A1A1AA]" aria-hidden="true" />
+                        <span className="break-all">{profile.email}</span>
                       </a>
                       <button
                         type="button"
                         onClick={handleCopyEmail}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-[#D8D8D2] bg-white px-2.5 py-1 text-xs font-medium text-[#141413] transition-colors hover:bg-[#ECECE8]"
+                        aria-label="Copy email address"
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors hover:bg-[#F4F4F3] dark:border-[#3F3F46] dark:bg-[#161619] dark:text-[#F4F4F5] dark:hover:bg-[#232327]"
                       >
-                        {emailCopied ? (
+                        {emailStatus === 'copied' ? (
                           <>
-                            <Check className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                            <Check className="h-3.5 w-3.5 text-accent dark:text-accent-light" aria-hidden="true" />
                             <span>Copied</span>
                           </>
+                        ) : emailStatus === 'failed' ? (
+                          <span>Unavailable</span>
                         ) : (
                           <>
-                            <Copy className="h-3.5 w-3.5 text-[#5C5C57]" />
+                            <Copy className="h-3.5 w-3.5 text-[#71717A] dark:text-[#A1A1AA]" aria-hidden="true" />
                             <span>Copy</span>
                           </>
                         )}
@@ -656,28 +804,33 @@ export default function App() {
 
                   {profile.phone && (
                     <div>
-                      <p className="text-xs font-medium text-[#5C5C57]">Phone / WhatsApp</p>
+                      <p className="text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                        Phone / WhatsApp
+                      </p>
                       <div className="mt-2 flex flex-wrap items-center gap-3">
                         <a
                           href={`tel:${profile.phone.replace(/\s+/g, '')}`}
-                          className="inline-flex items-center gap-2 font-mono text-base font-medium tabular-nums text-[#141413] transition-colors hover:text-[#1D4ED8]"
+                          className="inline-flex min-h-[40px] items-center gap-2 font-mono text-base font-medium tabular-nums text-[#18181B] transition-colors hover:text-accent dark:text-[#F4F4F5] dark:hover:text-accent-light"
                         >
-                          <Phone className="h-4 w-4 text-[#5C5C57]" />
+                          <Phone className="h-4 w-4 shrink-0 text-[#71717A] dark:text-[#A1A1AA]" aria-hidden="true" />
                           <span>{profile.phone}</span>
                         </a>
                         <button
                           type="button"
                           onClick={handleCopyPhone}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-[#D8D8D2] bg-white px-2.5 py-1 text-xs font-medium text-[#141413] transition-colors hover:bg-[#ECECE8]"
+                          aria-label="Copy phone number"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors hover:bg-[#F4F4F3] dark:border-[#3F3F46] dark:bg-[#161619] dark:text-[#F4F4F5] dark:hover:bg-[#232327]"
                         >
-                          {phoneCopied ? (
+                          {phoneStatus === 'copied' ? (
                             <>
-                              <Check className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                              <Check className="h-3.5 w-3.5 text-accent dark:text-accent-light" aria-hidden="true" />
                               <span>Copied</span>
                             </>
+                          ) : phoneStatus === 'failed' ? (
+                            <span>Unavailable</span>
                           ) : (
                             <>
-                              <Copy className="h-3.5 w-3.5 text-[#5C5C57]" />
+                              <Copy className="h-3.5 w-3.5 text-[#71717A] dark:text-[#A1A1AA]" aria-hidden="true" />
                               <span>Copy</span>
                             </>
                           )}
@@ -685,27 +838,43 @@ export default function App() {
                       </div>
                     </div>
                   )}
+
+                  <span className="sr-only" aria-live="polite">
+                    {emailStatus === 'copied' ? 'Email address copied to clipboard.' : ''}
+                    {phoneStatus === 'copied' ? 'Phone number copied to clipboard.' : ''}
+                  </span>
                 </div>
 
-                <div className="mt-8 flex flex-wrap items-center gap-6 text-sm font-medium text-[#5C5C57]">
+                <div className="mt-8 flex flex-wrap items-center gap-6 text-sm font-medium text-[#52525B] dark:text-[#A1A1AA]">
                   <a
                     href={profile.socials.linkedin}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 transition-colors hover:text-[#141413]"
+                    className="inline-flex min-h-[40px] items-center gap-1 transition-colors hover:text-accent dark:hover:text-accent-light"
                   >
                     <span>LinkedIn</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                   <a
                     href={profile.socials.facebook}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 transition-colors hover:text-[#141413]"
+                    className="inline-flex min-h-[40px] items-center gap-1 transition-colors hover:text-accent dark:hover:text-accent-light"
                   >
                     <span>Facebook</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
+                  {profile.companyUrl && (
+                    <a
+                      href={profile.companyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[40px] items-center gap-1 transition-colors hover:text-accent dark:hover:text-accent-light"
+                    >
+                      <span>Visnetic Solutions</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
               </div>
 
@@ -713,46 +882,59 @@ export default function App() {
                 <form
                   onSubmit={handleContactSubmit}
                   noValidate
-                  className="rounded-2xl border border-[#E6E6E1] bg-white p-6 md:p-8"
+                  className="rounded-2xl border border-[#E7E5E4] bg-white p-5 dark:border-[#27272A] dark:bg-[#161619] sm:p-8"
                 >
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="contact-name" className="block text-xs font-medium text-[#5C5C57]">
+                      <label
+                        htmlFor="contact-name"
+                        className="block text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]"
+                      >
                         Name
                       </label>
                       <input
                         id="contact-name"
                         type="text"
+                        autoComplete="name"
                         value={contactName}
                         onChange={(e) => setContactName(e.target.value)}
                         placeholder="Your name"
-                        className="mt-1.5 w-full rounded-lg border border-[#D8D8D2] bg-[#F7F7F5] px-3.5 py-2.5 text-sm text-[#141413] placeholder:text-[#8A8A84] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
+                        required
+                        className="mt-1.5 min-h-[48px] w-full rounded-lg border border-[#D6D3D1] bg-[#FAFAF9] px-3.5 py-2.5 text-base text-[#18181B] placeholder:text-[#71717A] focus:border-accent focus:bg-white focus:outline-none dark:border-[#3F3F46] dark:bg-[#1E1E22] dark:text-[#F4F4F5] dark:focus:border-accent-light dark:focus:bg-[#1E1E22] sm:min-h-[44px] sm:text-sm"
                       />
                     </div>
                     <div>
-                      <label htmlFor="contact-email" className="block text-xs font-medium text-[#5C5C57]">
+                      <label
+                        htmlFor="contact-email"
+                        className="block text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]"
+                      >
                         Email
                       </label>
                       <input
                         id="contact-email"
                         type="email"
+                        autoComplete="email"
                         value={contactEmail}
                         onChange={(e) => setContactEmail(e.target.value)}
                         placeholder="you@company.com"
-                        className="mt-1.5 w-full rounded-lg border border-[#D8D8D2] bg-[#F7F7F5] px-3.5 py-2.5 text-sm text-[#141413] placeholder:text-[#8A8A84] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
+                        required
+                        className="mt-1.5 min-h-[48px] w-full rounded-lg border border-[#D6D3D1] bg-[#FAFAF9] px-3.5 py-2.5 text-base text-[#18181B] placeholder:text-[#71717A] focus:border-accent focus:bg-white focus:outline-none dark:border-[#3F3F46] dark:bg-[#1E1E22] dark:text-[#F4F4F5] dark:focus:border-accent-light dark:focus:bg-[#1E1E22] sm:min-h-[44px] sm:text-sm"
                       />
                     </div>
                   </div>
 
                   <div className="mt-5">
-                    <label htmlFor="contact-topic" className="block text-xs font-medium text-[#5C5C57]">
+                    <label
+                      htmlFor="contact-topic"
+                      className="block text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]"
+                    >
                       Inquiry type
                     </label>
                     <select
                       id="contact-topic"
                       value={contactTopic}
                       onChange={(e) => setContactTopic(e.target.value)}
-                      className="mt-1.5 w-full rounded-lg border border-[#D8D8D2] bg-[#F7F7F5] px-3.5 py-2.5 text-sm text-[#141413] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
+                      className="mt-1.5 min-h-[48px] w-full rounded-lg border border-[#D6D3D1] bg-[#FAFAF9] px-3.5 py-2.5 text-base text-[#18181B] focus:border-accent focus:bg-white focus:outline-none dark:border-[#3F3F46] dark:bg-[#1E1E22] dark:text-[#F4F4F5] dark:focus:border-accent-light sm:min-h-[44px] sm:text-sm"
                     >
                       <option value="eBay store management">eBay store management</option>
                       <option value="Product listing & SEO">Product listing &amp; SEO</option>
@@ -763,7 +945,10 @@ export default function App() {
                   </div>
 
                   <div className="mt-5">
-                    <label htmlFor="contact-message" className="block text-xs font-medium text-[#5C5C57]">
+                    <label
+                      htmlFor="contact-message"
+                      className="block text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]"
+                    >
                       Project details
                     </label>
                     <textarea
@@ -771,13 +956,14 @@ export default function App() {
                       rows={4}
                       value={contactMessage}
                       onChange={(e) => setContactMessage(e.target.value)}
-                      placeholder="Share a quick overview, timeline, and what you’re looking to achieve."
-                      className="mt-1.5 w-full rounded-lg border border-[#D8D8D2] bg-[#F7F7F5] px-3.5 py-2.5 text-sm text-[#141413] placeholder:text-[#8A8A84] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
+                      placeholder="Share a quick overview and how I can help."
+                      required
+                      className="mt-1.5 w-full rounded-lg border border-[#D6D3D1] bg-[#FAFAF9] px-3.5 py-2.5 text-base text-[#18181B] placeholder:text-[#71717A] focus:border-accent focus:bg-white focus:outline-none dark:border-[#3F3F46] dark:bg-[#1E1E22] dark:text-[#F4F4F5] dark:focus:border-accent-light sm:text-sm"
                     />
                   </div>
 
                   {formError && (
-                    <p role="alert" className="mt-4 text-sm text-red-700">
+                    <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">
                       {formError}
                     </p>
                   )}
@@ -785,31 +971,38 @@ export default function App() {
                   {lastSubmitted && !formError && (
                     <div
                       role="status"
-                      className="mt-4 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-sm text-[#1E3A8A]"
+                      className="mt-4 rounded-lg border border-accent-border bg-accent-soft px-4 py-3 text-sm text-[#115E59] dark:border-[#115E59] dark:bg-[#042F2E] dark:text-[#99F6E4]"
                     >
-                      Thanks, {lastSubmitted.name}. Your message about {lastSubmitted.topic.toLowerCase()} was saved locally on {lastSubmitted.submittedAt}. You can also reach out directly at{' '}
-                      <a href={`mailto:${profile.email}`} className="font-medium underline">
-                        {profile.email}
+                      <p>
+                        Thanks, {lastSubmitted.name}. Your note about{' '}
+                        {lastSubmitted.topic.toLowerCase()} was saved in this browser on{' '}
+                        {lastSubmitted.submittedAt}.
+                      </p>
+                      <a
+                        href={mailtoDraftHref}
+                        className="mt-2 inline-flex items-center gap-1 font-medium underline underline-offset-4"
+                      >
+                        <span>Send via your email app</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </a>
-                      .
                     </div>
                   )}
 
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <button
                       type="submit"
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#1D4ED8] px-6 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors duration-150 hover:bg-[#1E40AF] focus-visible:outline-2 focus-visible:outline-offset-2"
+                      className="inline-flex min-h-[48px] w-full items-center justify-center rounded-lg bg-accent px-6 py-3 text-sm font-medium text-white whitespace-nowrap transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[44px] sm:w-auto sm:py-2.5"
                     >
                       Send Message
                     </button>
-                    <p className="text-xs text-[#5C5C57]">
+                    <p className="text-center text-xs text-[#52525B] dark:text-[#A1A1AA] sm:text-right">
                       Replies typically within 2 business days.
                     </p>
                   </div>
                 </form>
 
                 {inquiries.length > 0 && (
-                  <p className="mt-3 text-xs text-[#5C5C57]">
+                  <p className="mt-3 text-xs text-[#52525B] dark:text-[#A1A1AA]">
                     {inquiries.length} {inquiries.length === 1 ? 'note' : 'notes'} saved in this browser.
                   </p>
                 )}
@@ -820,25 +1013,32 @@ export default function App() {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="border-t border-[#E6E6E1] bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-8 text-xs text-[#5C5C57] sm:flex-row sm:items-center sm:justify-between md:px-10">
+      <footer className="border-t border-[#E7E5E4] bg-white dark:border-[#27272A] dark:bg-[#161619]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-xs text-[#52525B] dark:text-[#A1A1AA] sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
           <p>
-            © {currentYear} {profile.name} <span aria-hidden="true">·</span> {profile.location}
+            © {currentYear} {profile.name}{' '}
+            <span aria-hidden="true" className="mx-1.5 text-[#D6D3D1] dark:text-[#3F3F46]">
+              ·
+            </span>{' '}
+            {profile.location}
           </p>
-          <div className="flex flex-wrap items-center gap-6">
-            <a href="#work" className="transition-colors hover:text-[#141413]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <a href="#work" className="transition-colors hover:text-[#18181B] dark:hover:text-white">
               Work
             </a>
-            <a href="#about" className="transition-colors hover:text-[#141413]">
+            <a href="#education" className="transition-colors hover:text-[#18181B] dark:hover:text-white">
+              Education
+            </a>
+            <a href="#about" className="transition-colors hover:text-[#18181B] dark:hover:text-white">
               About
             </a>
-            <a href="#experience" className="transition-colors hover:text-[#141413]">
+            <a href="#experience" className="transition-colors hover:text-[#18181B] dark:hover:text-white">
               Experience
             </a>
             <button
               type="button"
               onClick={() => setEditorOpen(true)}
-              className="transition-colors hover:text-[#1D4ED8]"
+              className="transition-colors hover:text-accent dark:hover:text-accent-light"
             >
               Edit Portfolio
             </button>

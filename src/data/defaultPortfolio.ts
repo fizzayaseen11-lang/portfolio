@@ -2,17 +2,16 @@ import { ProfileData } from '../types/portfolio';
 
 export const DEFAULT_PORTFOLIO: ProfileData = {
   name: 'Fizza Yaseen',
-  role: 'eBay Virtual Assistant & E-Commerce Specialist',
+  role: 'eBay Virtual Assistant',
   location: 'Bahawalnagar, Pakistan',
   availability: 'Open to inquiries',
-  heroHeadline: 'Built to rank. Managed to sell.',
-  heroLead:
-    'eBay Virtual Assistant at Visnetic Solutions, certified in AI-Powered E-Commerce (NAVTTC) and advancing in Search Engine Optimization—turning store catalogs into dependable growth.',
+  heroHeadline:
+    'I’m Fizza Yaseen — an eBay Virtual Assistant specializing in AI-powered e-commerce and SEO.',
   heroImageUrl: '/assets/aistudio/Portrait_with_Rose_Headscarf_and_Mask_aab26796.png',
   aboutHeading: 'Hands-on marketplace execution grounded in AI and search visibility.',
   aboutParagraphs: [
     'After completing my graduation from The Islamia University of Bahawalpur, Bahawalnagar Campus, I focused my career on e-commerce operations and digital growth. I completed the 3-month government-backed AI-Powered E-Commerce course under NAVTTC (7 September to 7 December 2026) and am currently expanding my expertise in Search Engine Optimization through the Hunermand Punjab Programme.',
-    'Day to day, I work as a Virtual Assistant for eBay at Visnetic Solutions—a well-reputed company in Bahawalnagar—supporting product research, keyword-rich listing creation, store organization, and smooth customer operations.',
+    'Day to day, I work as a Virtual Assistant for eBay at Visnetic Solutions—a well-reputed company in Bahawalnagar—supporting product research, keyword-rich listing creation, store organization, and dependable store operations.',
   ],
   email: 'fizzybhatti56@gmail.com',
   phone: '03194273382',
@@ -32,7 +31,7 @@ export const DEFAULT_PORTFOLIO: ProfileData = {
     {
       id: 'm2',
       value: '3 Months',
-      label: 'NAVTTC certification',
+      label: 'NAVTTC course',
       detail: 'AI-Powered E-Commerce (Sep–Dec 2026)',
     },
     {
@@ -53,19 +52,19 @@ export const DEFAULT_PORTFOLIO: ProfileData = {
       number: '01',
       title: 'Search-first product listings',
       description:
-        'Every title, item specific, and description is structured around buyer search intent so listings stay discoverable organically.',
+        'Structuring titles, item specifics, and descriptions around how real buyers search on eBay and search engines.',
     },
     {
       number: '02',
-      title: 'Smart AI-assisted workflows',
+      title: 'Practical AI workflows',
       description:
-        'Applying practical AI tools learned through NAVTTC to speed up market research, listing copywriting, and catalog consistency.',
+        'Applying AI-powered e-commerce training from NAVTTC to support faster research, clearer copy, and organized catalogs.',
     },
     {
       number: '03',
-      title: 'Dependable daily operations',
+      title: 'Consistent daily execution',
       description:
-        'Accurate pricing checks, attentive order tracking, and clear communication that protect seller reputation and buyer trust.',
+        'Maintaining accurate store records, responsive support, and reliable follow-through across everyday virtual assistant tasks.',
     },
   ],
   capabilities: [
@@ -73,29 +72,22 @@ export const DEFAULT_PORTFOLIO: ProfileData = {
       number: '01',
       title: 'eBay Virtual Assistance',
       description:
-        'Product hunting, competitor analysis, optimized listing creation, item specifics completion, order tracking, and customer message support.',
-      tools: 'eBay Seller Hub · Product Research · Store Health',
+        'Product research, competitor checks, structured listing creation, item specifics completion, catalog updates, and daily store support.',
+      tools: 'eBay Seller Hub · Product Research · Store Operations',
     },
     {
       number: '02',
       title: 'AI-Powered E-Commerce',
       description:
-        'Trained under NAVTTC (7 Sep – 7 Dec 2026) in applying AI tools for product validation, compelling descriptions, visual planning, and store efficiency.',
-      tools: 'AI Research Workflows · Copywriting · Store Analytics',
+        'Completed a 3-month government course under NAVTTC (7 September – 7 December 2026) focused on using AI across online store research and operations.',
+      tools: 'AI Research Workflows · Listing Copy · E-Commerce Fundamentals',
     },
     {
       number: '03',
       title: 'Search Engine Optimization (SEO)',
       description:
-        'Developing on-page, keyword, and marketplace SEO skills through the Hunermand Punjab Programme to strengthen organic search rankings.',
-      tools: 'Keyword Research · On-Page SEO · Content Optimization',
-    },
-    {
-      number: '04',
-      title: 'Catalog & Marketplace Operations',
-      description:
-        'Organizing inventory sheets, refining titles and pricing matrices, maintaining listing compliance, and preparing concise store status reports.',
-      tools: 'Spreadsheets · Listing Audits · Buyer Support',
+        'Currently training under the Hunermand Punjab Programme in keyword research, on-page optimization, and organic search visibility.',
+      tools: 'Keyword Research · On-Page SEO · Search Visibility',
     },
   ],
   experience: [
@@ -107,16 +99,16 @@ export const DEFAULT_PORTFOLIO: ProfileData = {
       companyUrl: 'https://visneticsolutions.com',
       location: 'Bahawalnagar',
       summary:
-        'Supporting eBay store operations including product research, SEO-friendly listings, catalog management, and day-to-day virtual assistant tasks.',
+        'Working as a Virtual Assistant for eBay at a well-reputed company in Bahawalnagar, supporting listings, research, and daily store operations.',
     },
     {
       id: 'e2',
-      period: 'Ongoing',
+      period: 'In Progress',
       role: 'Search Engine Optimization Trainee',
       company: 'Hunermand Punjab Programme',
       location: 'Punjab',
       summary:
-        'Building hands-on capabilities in keyword research, on-page optimization, search intent mapping, and organic visibility strategies.',
+        'Developing practical skills in keyword research, on-page optimization, and organic ranking fundamentals.',
     },
     {
       id: 'e3',
@@ -125,7 +117,7 @@ export const DEFAULT_PORTFOLIO: ProfileData = {
       company: 'NAVTTC (Government Project)',
       location: 'Pakistan',
       summary:
-        'Completed a 3-month intensive government program covering AI-driven product sourcing, automated listing workflows, and modern e-commerce operations.',
+        'Completed a 3-month government-backed course covering AI-powered e-commerce workflows, product research, and marketplace operations.',
     },
   ],
   education: [
@@ -143,7 +135,7 @@ export const DEFAULT_PORTFOLIO: ProfileData = {
       program: 'AI-Powered E-Commerce',
       period: '7 Sep – 7 Dec 2026',
       status: 'Completed',
-      detail: '3-month intensive certification covering AI tools for online stores, product research, and marketplace growth.',
+      detail: '3-month government project providing full foundational training in AI-powered e-commerce.',
     },
     {
       id: 'edu3',
@@ -151,237 +143,150 @@ export const DEFAULT_PORTFOLIO: ProfileData = {
       program: 'Search Engine Optimization (SEO)',
       period: 'In Progress',
       status: 'Currently Enrolled',
-      detail: 'Focused training in keyword research, on-page optimization, and organic search rankings.',
+      detail: 'Ongoing course focused on search engine optimization and organic online visibility.',
     },
   ],
   projects: [
     {
-      id: 'ebay-store-operations',
-      title: 'eBay Store Listing & Operations Workflow',
-      subtitle: 'Structured day-to-day seller support, product research, and optimized listing management.',
+      id: 'ebay-va-visnetic',
+      title: 'eBay Store Virtual Assistance',
+      subtitle: 'Active daily eBay store support at Visnetic Solutions in Bahawalnagar.',
       category: 'eBay',
-      year: '2026',
+      year: 'Current',
       client: 'Visnetic Solutions',
-      role: 'eBay Virtual Assistant',
-      duration: 'Ongoing',
+      role: 'Virtual Assistant for eBay at Visnetic Solutions (Bahawalnagar)',
+      duration: 'Current role',
+      problem:
+        'Running an eBay store smoothly requires consistent product research, accurate listings, and organized daily operations that are hard to sustain without dedicated support.',
+      tools: 'eBay Seller Hub, product research workflows, listing & catalog sheets',
+      result:
+        'Actively serving as eBay Virtual Assistant at Visnetic Solutions, supporting reliable day-to-day store management and listing execution.',
       summary:
-        'A consistent operational process for managing eBay store catalogs—combining accurate item specifics, buyer-focused titles, competitive pricing checks, and prompt seller support.',
-      challenge:
-        'High-volume eBay stores quickly lose impressions and buyer confidence when titles miss key search terms, item specifics are incomplete, or inventory updates fall behind.',
+        'Hands-on role at Visnetic Solutions (a well-reputed company in Bahawalnagar) focused on supporting eBay stores with accurate listings, structured research, and smooth daily operations.',
       solution:
-        'Applied structured title formatting, complete category and item-specific mapping, regular competitor tracking, and organized listing spreadsheets for dependable store maintenance.',
+        'Maintaining clear product records, thorough listing details, organized catalogs, and consistent follow-through on day-to-day eBay tasks.',
       deliverables: [
-        'Product & Competitor Research',
-        'Keyword-Structured Titles',
-        'Item Specifics Optimization',
-        'Order & Buyer Support',
+        'Product & Market Research',
+        'eBay Listing Management',
+        'Item Specifics & Catalog Accuracy',
+        'Daily Virtual Assistant Support',
       ],
       outcomes: [
-        {
-          label: 'Focus Area',
-          value: 'eBay',
-          context: 'End-to-end daily virtual assistant execution',
-        },
         {
           label: 'Company',
           value: 'Visnetic',
-          context: 'Bahawalnagar-based e-commerce team',
+          context: 'Visnetic Solutions, Bahawalnagar',
         },
         {
-          label: 'Priority',
-          value: 'Quality',
-          context: 'Accurate listings and responsive seller support',
+          label: 'Role',
+          value: 'eBay VA',
+          context: 'Current full focus area',
+        },
+        {
+          label: 'Status',
+          value: 'Active',
+          context: 'Ongoing store support',
         },
       ],
       imageUrl: '/src/assets/images/project_fintech_dashboard_1798195757518.jpg',
-      imageAlt: 'Laptop displaying an e-commerce analytics and store overview dashboard on a stone desk',
-      featuredWide: true,
+      imageAlt: 'Laptop displaying an e-commerce store dashboard on a neutral stone desk',
+      featuredWide: false,
       liveUrl: 'https://visneticsolutions.com',
+      liveLinkLabel: 'Visit Visnetic Solutions',
     },
     {
-      id: 'ai-ecommerce-capstone',
-      title: 'AI-Powered E-Commerce Product Strategy',
-      subtitle: 'Applying AI research and copywriting workflows learned under the NAVTTC 3-month program.',
+      id: 'navttc-ai-ecommerce',
+      title: 'AI-Powered E-Commerce Course',
+      subtitle: '3-month government certification under NAVTTC (7 Sep – 7 Dec 2026).',
       category: 'AI E-Commerce',
-      year: '2026',
-      client: 'NAVTTC Government Program',
-      role: 'E-Commerce Trainee',
-      duration: '3 months',
+      year: 'Sep – Dec 2026',
+      client: 'NAVTTC (Government Project)',
+      role: 'AI-Powered E-Commerce Trainee',
+      duration: '3 months (7 Sep – 7 Dec 2026)',
+      problem:
+        'Sellers who rely only on manual research and copywriting take longer to prepare product listings and adapt to modern online marketplaces.',
+      tools: 'AI e-commerce workflows, product research methods, listing optimization practices',
+      result:
+        'Completed the 3-month government-backed NAVTTC course with practical knowledge across AI-powered e-commerce.',
       summary:
-        'Practical workflow built during the 7 September – 7 December 2026 NAVTTC course showing how AI accelerates product validation, listing descriptions, and competitive positioning.',
-      challenge:
-        'Traditional product research and manual copywriting for dozens of SKUs takes significant time and often leads to inconsistent messaging across a store.',
+        'Formal 3-month training program completed under the National Vocational & Technical Training Commission (NAVTTC) from 7 September to 7 December 2026.',
       solution:
-        'Integrated structured AI prompts with human verification to compare product demand, draft clean persuasive descriptions, outline store FAQs, and standardize SKU presentation.',
+        'Trained in applying AI-powered techniques across core e-commerce tasks including product research, content preparation, and marketplace workflows.',
       deliverables: [
-        'AI Product Research Process',
-        'Listing Copy Framework',
-        'Competitor Gap Summary',
-        'Launch Readiness Checklist',
+        'AI-Assisted E-Commerce Workflows',
+        'Product Research Fundamentals',
+        'Listing Copy & Optimization',
+        'Government Certification Training',
       ],
       outcomes: [
         {
-          label: 'Program',
-          value: 'NAVTTC',
-          context: 'Government-backed AI-Powered E-Commerce course',
+          label: 'Duration',
+          value: '3 Months',
+          context: '7 September to 7 December 2026',
         },
         {
-          label: 'Dates',
-          value: 'Sep–Dec',
-          context: '7 September to 7 December 2026',
+          label: 'Programme',
+          value: 'NAVTTC',
+          context: 'Government of Pakistan project',
+        },
+        {
+          label: 'Status',
+          value: 'Completed',
+          context: 'Full course knowledge gained',
         },
       ],
       imageUrl: '/src/assets/images/project_design_system_1798195758823.jpg',
-      imageAlt: 'Structured flat-lay grid representing modular AI e-commerce planning systems',
+      imageAlt: 'Curated neutral planning cards representing structured AI e-commerce training',
       featuredWide: false,
+      liveUrl: 'https://www.linkedin.com/in/fizza-yaseen-b382b1438',
+      liveLinkLabel: 'View on LinkedIn',
     },
     {
-      id: 'seo-optimization-playbook',
-      title: 'Search Engine Optimization Audit Framework',
-      subtitle: 'Keyword research, on-page structure, and ranking fundamentals developed with Hunermand Punjab.',
+      id: 'hunermand-seo',
+      title: 'Search Engine Optimization (SEO)',
+      subtitle: 'Ongoing SEO specialization under the Hunermand Punjab Programme.',
       category: 'SEO',
-      year: '2026',
+      year: 'In Progress',
       client: 'Hunermand Punjab Programme',
       role: 'SEO Trainee',
-      duration: 'In progress',
+      duration: 'Currently enrolled',
+      problem:
+        'Great e-commerce listings and web pages stay hidden from potential buyers when they lack search intent alignment and SEO fundamentals.',
+      tools: 'Keyword research, on-page SEO fundamentals, organic visibility practices',
+      result:
+        'Currently advancing practical SEO skills to strengthen organic reach alongside eBay virtual assistance and AI e-commerce.',
       summary:
-        'A practical SEO checklist covering search intent research, clean heading hierarchies, meta titles and descriptions, internal linking, and product-page keyword alignment.',
-      challenge:
-        'Online stores and content pages often rely on broad keywords that fail to match what buyers actually search for, limiting organic visibility.',
+        'Active training program under the Hunermand Punjab Programme focused on building clear, sustainable search engine optimization skills.',
       solution:
-        'Mapped long-tail buyer terms directly to page titles, H1/H2 structure, meta tags, and image alt text to build clear, search-friendly pages across web and marketplaces.',
+        'Studying keyword targeting, page structure, and organic visibility strategies that apply directly to online stores and product pages.',
       deliverables: [
-        'Keyword & Intent Mapping',
-        'On-Page SEO Checklist',
-        'Meta Title & Description Templates',
-        'Search Visibility Notes',
+        'Keyword Research Training',
+        'On-Page Optimization Basics',
+        'Search Intent Alignment',
+        'Organic Visibility Practices',
       ],
       outcomes: [
         {
           label: 'Programme',
           value: 'Hunermand',
-          context: 'Hunermand Punjab SEO certification track',
+          context: 'Hunermand Punjab Programme',
+        },
+        {
+          label: 'Focus',
+          value: 'SEO',
+          context: 'Search engine optimization',
         },
         {
           label: 'Status',
           value: 'Active',
-          context: 'Hands-on training currently underway',
+          context: 'Currently enrolled',
         },
       ],
       imageUrl: '/src/assets/images/project_editorial_magazine_1798195759164.jpg',
-      imageAlt: 'Open editorial layout representing structured SEO research and content hierarchy',
+      imageAlt: 'Open publication layout representing structured SEO research and content organization',
       featuredWide: false,
-    },
-    {
-      id: 'mobile-storefront-review',
-      title: 'Mobile Storefront & Buyer Experience Review',
-      subtitle: 'Evaluating product presentation, scannability, and trust signals for mobile shoppers.',
-      category: 'eBay',
-      year: '2026',
-      client: 'E-Commerce Practice',
-      role: 'Listing & UX Reviewer',
-      duration: 'Ongoing',
-      summary:
-        'Practical audit focusing on how buyers view product photos, titles, pricing clarity, shipping details, and return policies on mobile screens.',
-      challenge:
-        'Many shoppers browse on mobile first—crowded descriptions, unclear shipping terms, and missing photo angles create friction before checkout.',
-      solution:
-        'Organized product information with crisp bullet summaries, clear specification blocks, and honest policy notes so buyers can decide with confidence.',
-      deliverables: [
-        'Mobile Listing Review',
-        'Description Formatting Guide',
-        'Photo Sequence Checklist',
-        'Trust & Policy Placement',
-      ],
-      outcomes: [
-        {
-          label: 'Device Focus',
-          value: 'Mobile',
-          context: 'Designed for quick buyer scanning on small screens',
-        },
-        {
-          label: 'Core Skill',
-          value: 'Conversion',
-          context: 'Clear copy and complete product details',
-        },
-      ],
-      imageUrl: '/src/assets/images/project_mobile_commerce_1798195759774.jpg',
-      imageAlt: 'Smartphone displaying a clean mobile product storefront on a stone plinth',
-      featuredWide: true,
-    },
-    {
-      id: 'brand-catalog-consistency',
-      title: 'Product Catalog & Presentation Standards',
-      subtitle: 'Maintaining clean visual and copy consistency across multi-product e-commerce listings.',
-      category: 'Operations',
-      year: '2026',
-      client: 'E-Commerce Practice',
-      role: 'Catalog Specialist',
-      duration: 'Ongoing',
-      summary:
-        'Standardized templates for product packaging cues, SKU naming, variant clarity, and concise buyer-facing descriptions that keep stores looking cohesive.',
-      challenge:
-        'Listings added over time by different suppliers often use mismatched tone, incomplete specs, and confusing variant names.',
-      solution:
-        'Created uniform naming conventions, attribute sheets, and review steps before publishing new inventory.',
-      deliverables: [
-        'SKU Naming Structure',
-        'Variant & Attribute Sheets',
-        'Pre-Publish QA Checklist',
-        'Brand Tone Notes',
-      ],
-      outcomes: [
-        {
-          label: 'Workflow',
-          value: 'Standard',
-          context: 'Consistent quality across every published item',
-        },
-        {
-          label: 'Clarity',
-          value: 'High',
-          context: 'Easy-to-compare titles and specifications',
-        },
-      ],
-      imageUrl: '/src/assets/images/project_brand_packaging_1798195760390.jpg',
-      imageAlt: 'Minimalist embossed stationery and product packaging arranged on pale slate stone',
-      featuredWide: false,
-    },
-    {
-      id: 'store-reporting-planner',
-      title: 'Weekly Store Health & Task Tracker',
-      subtitle: 'Structured schedule aligning product research, listing batches, SEO checks, and reporting.',
-      category: 'Operations',
-      year: '2026',
-      client: 'Virtual Assistant Practice',
-      role: 'eBay Virtual Assistant',
-      duration: 'Weekly cadence',
-      summary:
-        'A calm weekly operational tracker designed to organize supplier checks, new product uploads, keyword updates, and buyer follow-ups without missed deadlines.',
-      challenge:
-        'Managing research, active listings, pricing adjustments, and customer questions simultaneously requires clear daily prioritization.',
-      solution:
-        'Built a structured recurring cadence grouping tasks into research, optimization, order tracking, and weekly store reporting blocks.',
-      deliverables: [
-        'Weekly Task Rhythm',
-        'Listing Progress Sheet',
-        'SEO Update Log',
-        'Store Summary Template',
-      ],
-      outcomes: [
-        {
-          label: 'Cadence',
-          value: 'Weekly',
-          context: 'Organized review of store tasks and listings',
-        },
-        {
-          label: 'Visibility',
-          value: 'Clear',
-          context: 'Transparent tracking for team and clients',
-        },
-      ],
-      imageAlt: 'Structured weekly planning grid diagram for eBay store operations',
-      visualVariant: 'blueprint',
-      featuredWide: true,
+      liveUrl: 'https://www.facebook.com/fizzayaseen56/',
+      liveLinkLabel: 'Connect on Facebook',
     },
   ],
 };

@@ -1,4 +1,4 @@
-import { ChangeEvent, useEffect, useState } from 'react';
+import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import {
   ExperienceItem,
@@ -17,7 +17,7 @@ interface EditPortfolioDrawerProps {
 
 type EditorTab = 'profile' | 'projects' | 'experience';
 
-const CATEGORIES: ProjectCategory[] = ['eBay', 'AI E-Commerce', 'SEO', 'Operations'];
+const CATEGORIES: ProjectCategory[] = ['eBay', 'AI E-Commerce', 'SEO'];
 
 export function EditPortfolioDrawer({
   isOpen,
@@ -28,19 +28,27 @@ export function EditPortfolioDrawer({
 }: EditPortfolioDrawerProps) {
   const [activeTab, setActiveTab] = useState<EditorTab>('profile');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
-    const prev = document.body.style.overflow;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
+    window.setTimeout(() => {
+      closeButtonRef.current?.focus();
+    }, 0);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      previouslyFocused?.focus?.();
     };
   }, [isOpen, onClose]);
 
@@ -60,24 +68,27 @@ export function EditPortfolioDrawer({
   const addProject = () => {
     const newProject: ProjectItem = {
       id: `project-${Date.now()}`,
-      title: 'New Showcase Item',
-      subtitle: 'Short one-line overview describing the store task or workflow.',
+      title: 'New Work Entry',
+      subtitle: 'Brief one-line overview.',
       category: 'eBay',
       year: String(new Date().getFullYear()),
       client: 'Visnetic Solutions',
-      role: 'eBay Virtual Assistant',
-      duration: '4 weeks',
-      summary:
-        'Describe the store goals, research process, optimization steps, or results achieved.',
-      challenge: 'Outline the main store or visibility challenge addressed.',
-      solution: 'Explain how your eBay, AI, or SEO process solved the challenge.',
-      deliverables: ['Product Research', 'SEO Listing Optimization', 'Store Reporting'],
+      role: 'Virtual Assistant for eBay',
+      duration: 'Ongoing',
+      problem: 'Describe the store or business problem addressed.',
+      tools: 'List the real tools or methods used.',
+      result: 'Share the factual outcome.',
+      summary: 'Add concise background details for the full view.',
+      solution: 'Explain how the work was executed.',
+      deliverables: ['Product Research', 'Listing Management'],
       outcomes: [
-        { label: 'Focus', value: 'eBay', context: 'Replace with a key detail from your work' },
+        { label: 'Focus', value: 'eBay', context: 'Add a factual note' },
       ],
-      imageAlt: 'Abstract cobalt geometric grid representing the new case study',
+      imageAlt: 'Structured grid illustration representing the new project entry',
       visualVariant: 'cobalt-grid',
       featuredWide: false,
+      liveUrl: 'https://visneticsolutions.com',
+      liveLinkLabel: 'Visit link',
     };
     onUpdate({ ...profile, projects: [newProject, ...profile.projects] });
   };
@@ -86,28 +97,22 @@ export function EditPortfolioDrawer({
     onUpdate({ ...profile, projects: profile.projects.filter((p) => p.id !== id) });
   };
 
-  const handleProjectImageUpload = (id: string, event: ChangeEvent<HTMLInputElement>) => {
+  const readImageFile = (event: ChangeEvent<HTMLInputElement>, onSuccess: (dataUrl: string) => void) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setUploadError('Please select an image smaller than 2 MB.');
+      return;
+    }
+    setUploadError('');
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        updateProject(id, { imageUrl: reader.result });
+        onSuccess(reader.result);
       }
     };
-    reader.readAsDataURL(file);
-  };
-
-  const handleHeroImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        updateField('heroImageUrl', reader.result);
-      }
+    reader.onerror = () => {
+      setUploadError('Could not read the selected image file.');
     };
     reader.readAsDataURL(file);
   };
@@ -122,11 +127,11 @@ export function EditPortfolioDrawer({
   const addExperience = () => {
     const next: ExperienceItem = {
       id: `exp-${Date.now()}`,
-      period: `${new Date().getFullYear()} – Present`,
-      role: 'New Role Title',
-      company: 'Company Name',
-      location: 'Remote',
-      summary: 'One crisp sentence summarizing your responsibility and measurable impact.',
+      period: `${new Date().getFullYear()}`,
+      role: 'New Role',
+      company: 'Organization Name',
+      location: 'Bahawalnagar',
+      summary: 'Brief factual summary of responsibilities.',
     };
     onUpdate({ ...profile, experience: [next, ...profile.experience] });
   };
@@ -136,49 +141,60 @@ export function EditPortfolioDrawer({
   };
 
   const inputClass =
-    'mt-1.5 w-full rounded-lg border border-[#D8D8D2] bg-white px-3 py-2 text-sm text-[#141413] placeholder:text-[#8A8A84] focus:border-[#1D4ED8] focus:outline-none';
-  const labelClass = 'block text-xs font-medium text-[#5C5C57]';
+    'mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D6D3D1] bg-white px-3.5 py-2.5 text-base text-[#18181B] placeholder:text-[#71717A] focus:border-accent focus:outline-none dark:border-[#3F3F46] dark:bg-[#1E1E22] dark:text-[#F4F4F5] dark:placeholder:text-[#71717A] dark:focus:border-accent-light sm:min-h-[40px] sm:py-2 sm:text-sm';
+  const labelClass = 'block text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Edit portfolio content"
-      className="fixed inset-0 z-50 flex justify-end bg-[#141413]/50 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-[#18181B]/60 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
-        className="flex h-full w-full max-w-xl flex-col bg-[#F7F7F5] shadow-2xl"
+        className="flex h-full w-full max-w-full flex-col bg-[#FAFAF9] shadow-2xl dark:bg-[#111114] dark:ring-1 dark:ring-[#27272A] sm:max-w-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer header */}
-        <div className="flex items-center justify-between border-b border-[#E6E6E1] bg-white px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[#E7E5E4] bg-white px-5 py-4 dark:border-[#27272A] dark:bg-[#161619] sm:px-6">
           <div>
-            <h2 className="font-display text-lg font-semibold text-[#141413]">Edit Portfolio</h2>
-            <p className="text-xs text-[#5C5C57]">Changes save automatically in your browser.</p>
+            <h2 className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F4F4F5]">
+              Edit Portfolio
+            </h2>
+            <p className="text-xs text-[#52525B] dark:text-[#A1A1AA]">
+              Changes save automatically in your browser.
+            </p>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Close editor"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#141413] transition-colors hover:bg-[#ECECE8]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#18181B] transition-colors hover:bg-[#F4F4F3] focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-[#F4F4F5] dark:hover:bg-[#232327] sm:h-10 sm:w-10"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Segmented tabs */}
-        <div className="border-b border-[#E6E6E1] bg-white px-6 py-3">
-          <div className="inline-flex items-center gap-1 rounded-lg bg-[#ECECE8] p-1">
+        <div className="border-b border-[#E7E5E4] bg-white px-5 py-3 dark:border-[#27272A] dark:bg-[#161619] sm:px-6">
+          <div
+            role="tablist"
+            aria-label="Editor sections"
+            className="inline-flex w-full items-center gap-1 rounded-lg bg-[#F4F4F3] p-1 dark:bg-[#232327] sm:w-auto"
+          >
             {(['profile', 'projects', 'experience'] as EditorTab[]).map((tab) => (
               <button
                 key={tab}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
                 onClick={() => setActiveTab(tab)}
-                className={`rounded-md px-3.5 py-1.5 text-xs font-medium capitalize whitespace-nowrap transition-colors ${
+                className={`min-h-[38px] flex-1 rounded-md px-3.5 py-1.5 text-xs font-medium capitalize whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 sm:flex-none ${
                   activeTab === tab
-                    ? 'bg-white text-[#141413] shadow-sm'
-                    : 'text-[#5C5C57] hover:text-[#141413]'
+                    ? 'bg-accent text-white shadow-sm'
+                    : 'text-[#52525B] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-white'
                 }`}
               >
                 {tab}
@@ -188,7 +204,16 @@ export function EditPortfolioDrawer({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-6">
+          {uploadError && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
+            >
+              {uploadError}
+            </p>
+          )}
+
           {activeTab === 'profile' && (
             <div className="space-y-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -246,73 +271,65 @@ export function EditPortfolioDrawer({
               </div>
 
               <div>
-                <label htmlFor="edit-role" className={labelClass}>
-                  Role / discipline
-                </label>
-                <input
-                  id="edit-role"
-                  type="text"
-                  value={profile.role}
-                  onChange={(e) => updateField('role', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
                 <label htmlFor="edit-headline" className={labelClass}>
-                  Hero headline
+                  One-line introduction
                 </label>
-                <input
+                <textarea
                   id="edit-headline"
-                  type="text"
+                  rows={2}
                   value={profile.heroHeadline}
                   onChange={(e) => updateField('heroHeadline', e.target.value)}
                   className={inputClass}
                 />
               </div>
 
-              <div>
-                <label htmlFor="edit-lead" className={labelClass}>
-                  Hero introduction
-                </label>
-                <textarea
-                  id="edit-lead"
-                  rows={3}
-                  value={profile.heroLead}
-                  onChange={(e) => updateField('heroLead', e.target.value)}
-                  className={inputClass}
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="edit-company" className={labelClass}>
+                    Company name
+                  </label>
+                  <input
+                    id="edit-company"
+                    type="text"
+                    value={profile.companyName ?? ''}
+                    onChange={(e) => updateField('companyName', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="edit-company-url" className={labelClass}>
+                    Company URL
+                  </label>
+                  <input
+                    id="edit-company-url"
+                    type="url"
+                    value={profile.companyUrl ?? ''}
+                    onChange={(e) => updateField('companyUrl', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
               </div>
 
               <div>
-                <label htmlFor="edit-availability" className={labelClass}>
-                  Availability note
-                </label>
-                <input
-                  id="edit-availability"
-                  type="text"
-                  value={profile.availability}
-                  onChange={(e) => updateField('availability', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <span className={labelClass}>Hero photo (max 2 MB)</span>
-                <label className="mt-1.5 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#D8D8D2] bg-white px-3.5 py-2 text-xs font-medium text-[#141413] transition-colors hover:bg-[#ECECE8]">
-                  <Upload className="h-3.5 w-3.5" />
+                <span className={labelClass}>Portrait image (max 2 MB)</span>
+                <label className="mt-1.5 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-[#D6D3D1] bg-white px-4 py-2 text-xs font-medium text-[#18181B] transition-colors hover:bg-[#F4F4F3] dark:border-[#3F3F46] dark:bg-[#1E1E22] dark:text-[#F4F4F5] dark:hover:bg-[#27272A]">
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Upload custom image</span>
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={handleHeroImageUpload}
+                    onChange={(e) =>
+                      readImageFile(e, (url) => updateField('heroImageUrl', url))
+                    }
                     className="sr-only"
                   />
                 </label>
               </div>
 
-              <div className="border-t border-[#E6E6E1] pt-5">
-                <h3 className="text-sm font-semibold text-[#141413]">Social links</h3>
+              <div className="border-t border-[#E7E5E4] pt-5 dark:border-[#27272A]">
+                <h3 className="text-sm font-semibold text-[#18181B] dark:text-[#F4F4F5]">
+                  Social links
+                </h3>
                 <div className="mt-3 space-y-3">
                   <div>
                     <label htmlFor="edit-linkedin" className={labelClass}>
@@ -352,26 +369,26 @@ export function EditPortfolioDrawer({
               <button
                 type="button"
                 onClick={addProject}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1E40AF]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2"
               >
-                <Plus className="h-4 w-4" />
-                <span>Add new project</span>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Add new card</span>
               </button>
 
-              <div className="divide-y divide-[#E6E6E1]">
+              <div className="divide-y divide-[#E7E5E4] dark:divide-[#27272A]">
                 {profile.projects.map((project) => (
                   <div key={project.id} className="space-y-3 py-6 first:pt-2">
                     <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-display text-base font-semibold text-[#141413]">
-                        {project.title || 'Untitled project'}
+                      <h3 className="font-display text-base font-semibold text-[#18181B] dark:text-[#F4F4F5]">
+                        {project.title || 'Untitled card'}
                       </h3>
                       <button
                         type="button"
                         onClick={() => removeProject(project.id)}
                         aria-label={`Remove ${project.title}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#5C5C57] transition-colors hover:bg-red-50 hover:text-red-700"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#52525B] transition-colors hover:bg-red-50 hover:text-red-700 dark:text-[#A1A1AA] dark:hover:bg-red-950/50 dark:hover:text-red-300"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
 
@@ -385,18 +402,6 @@ export function EditPortfolioDrawer({
                           className={inputClass}
                         />
                       </div>
-                      <div>
-                        <label className={labelClass}>Client</label>
-                        <input
-                          type="text"
-                          value={project.client}
-                          onChange={(e) => updateProject(project.id, { client: e.target.value })}
-                          className={inputClass}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       <div>
                         <label className={labelClass}>Category</label>
                         <select
@@ -415,72 +420,83 @@ export function EditPortfolioDrawer({
                           ))}
                         </select>
                       </div>
-                      <div>
-                        <label className={labelClass}>Year</label>
-                        <input
-                          type="text"
-                          value={project.year}
-                          onChange={(e) => updateProject(project.id, { year: e.target.value })}
-                          className={inputClass}
-                        />
-                      </div>
-                      <div className="col-span-2 sm:col-span-1">
-                        <label className={labelClass}>Role</label>
-                        <input
-                          type="text"
-                          value={project.role}
-                          onChange={(e) => updateProject(project.id, { role: e.target.value })}
-                          className={inputClass}
-                        />
-                      </div>
                     </div>
 
                     <div>
-                      <label className={labelClass}>Subtitle</label>
-                      <input
-                        type="text"
-                        value={project.subtitle}
-                        onChange={(e) => updateProject(project.id, { subtitle: e.target.value })}
-                        className={inputClass}
-                      />
-                    </div>
-
-                    <div>
-                      <label className={labelClass}>Case study summary</label>
+                      <label className={labelClass}>Problem</label>
                       <textarea
                         rows={2}
-                        value={project.summary}
-                        onChange={(e) => updateProject(project.id, { summary: e.target.value })}
+                        value={project.problem}
+                        onChange={(e) => updateProject(project.id, { problem: e.target.value })}
                         className={inputClass}
                       />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3 pt-1">
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#D8D8D2] bg-white px-3 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#ECECE8]">
-                        <Upload className="h-3.5 w-3.5" />
-                        <span>Upload cover</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => handleProjectImageUpload(project.id, e)}
-                          className="sr-only"
-                        />
-                      </label>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateProject(project.id, { featuredWide: !project.featuredWide })
-                        }
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                          project.featuredWide
-                            ? 'border-[#141413] bg-[#141413] text-white'
-                            : 'border-[#D8D8D2] bg-white text-[#5C5C57] hover:text-[#141413]'
-                        }`}
-                      >
-                        {project.featuredWide ? 'Wide card' : 'Compact card'}
-                      </button>
+                    <div>
+                      <label className={labelClass}>My role</label>
+                      <input
+                        type="text"
+                        value={project.role}
+                        onChange={(e) => updateProject(project.id, { role: e.target.value })}
+                        className={inputClass}
+                      />
                     </div>
+
+                    <div>
+                      <label className={labelClass}>Tools</label>
+                      <input
+                        type="text"
+                        value={project.tools}
+                        onChange={(e) => updateProject(project.id, { tools: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={labelClass}>Result</label>
+                      <textarea
+                        rows={2}
+                        value={project.result}
+                        onChange={(e) => updateProject(project.id, { result: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className={labelClass}>Live link URL</label>
+                        <input
+                          type="url"
+                          value={project.liveUrl}
+                          onChange={(e) => updateProject(project.id, { liveUrl: e.target.value })}
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Link label</label>
+                        <input
+                          type="text"
+                          value={project.liveLinkLabel}
+                          onChange={(e) =>
+                            updateProject(project.id, { liveLinkLabel: e.target.value })
+                          }
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+
+                    <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#D6D3D1] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors hover:bg-[#F4F4F3] dark:border-[#3F3F46] dark:bg-[#1E1E22] dark:text-[#F4F4F5] dark:hover:bg-[#27272A]">
+                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Upload cover image</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) =>
+                          readImageFile(e, (url) => updateProject(project.id, { imageUrl: url }))
+                        }
+                        className="sr-only"
+                      />
+                    </label>
                   </div>
                 ))}
               </div>
@@ -492,26 +508,26 @@ export function EditPortfolioDrawer({
               <button
                 type="button"
                 onClick={addExperience}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1E40AF]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Add experience entry</span>
               </button>
 
-              <div className="divide-y divide-[#E6E6E1]">
+              <div className="divide-y divide-[#E7E5E4] dark:divide-[#27272A]">
                 {profile.experience.map((entry) => (
                   <div key={entry.id} className="space-y-3 py-6 first:pt-2">
                     <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-display text-base font-semibold text-[#141413]">
+                      <h3 className="font-display text-base font-semibold text-[#18181B] dark:text-[#F4F4F5]">
                         {entry.company || 'Untitled role'}
                       </h3>
                       <button
                         type="button"
                         onClick={() => removeExperience(entry.id)}
                         aria-label={`Remove ${entry.company}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#5C5C57] transition-colors hover:bg-red-50 hover:text-red-700"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#52525B] transition-colors hover:bg-red-50 hover:text-red-700 dark:text-[#A1A1AA] dark:hover:bg-red-950/50 dark:hover:text-red-300"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
 
@@ -574,7 +590,7 @@ export function EditPortfolioDrawer({
         </div>
 
         {/* Drawer footer */}
-        <div className="flex items-center justify-between border-t border-[#E6E6E1] bg-white px-6 py-4">
+        <div className="flex items-center justify-between border-t border-[#E7E5E4] bg-white px-5 py-4 dark:border-[#27272A] dark:bg-[#161619] sm:px-6">
           {confirmReset ? (
             <div className="flex items-center gap-2">
               <button
@@ -583,14 +599,14 @@ export function EditPortfolioDrawer({
                   onReset();
                   setConfirmReset(false);
                 }}
-                className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700"
+                className="min-h-[38px] rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700"
               >
                 Confirm reset
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#5C5C57] hover:text-[#141413]"
+                className="min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#52525B] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-white"
               >
                 Cancel
               </button>
@@ -599,9 +615,9 @@ export function EditPortfolioDrawer({
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5C5C57] transition-colors hover:text-[#141413]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-medium text-[#52525B] transition-colors hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-white"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Reset defaults</span>
             </button>
           )}
@@ -609,7 +625,7 @@ export function EditPortfolioDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-[#141413] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#2C2C2A]"
+            className="min-h-[44px] rounded-lg bg-accent px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover sm:min-h-[40px]"
           >
             Done
           </button>
